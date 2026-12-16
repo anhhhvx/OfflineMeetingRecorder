@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline Meeting Recorder — Transcript Viewer</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Cột trái: Danh sách cuộc họp -->
+        <aside class="sidebar">
+            <h2>Cuộc họp đã lưu</h2>
+            <ul id="session-list" class="session-list"></ul>
+        </aside>
+
+        <!-- Cột phải: Trình phát, tìm kiếm & nội dung transcript -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div>
+                    <h1 id="meeting-title">Chọn một cuộc họp</h1>
+                    <p id="meeting-meta" class="meta-text"></p>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Tìm kiếm từ khóa trong cuộc họp..." />
+                    <span id="search-count" class="search-count"></span>
+                </div>
+            </header>
+
+            <section class="player-bar">
+                <audio id="audio-player" controls preload="metadata"></audio>
+            </section>
+
+            <section id="transcript-container" class="transcript-container">
+                <p class="placeholder">Hãy chọn một phiên họp ở danh sách bên trái để xem nội dung.</p>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
