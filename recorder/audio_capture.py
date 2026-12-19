@@ -58,7 +58,16 @@ class Recorder:
         # tuong duong cau lenh terminal:  ffmpeg -hide_banner -n -f alsa, luc nay chi tao lenh, chua chay
         command = ["ffmpeg", "-hide_banner", "-n", "-f", self.backend]
         # thêm sample rate và channel, truyền cho FFpmeg
-        command += ["-sample_rate", str(self.sample_rate), "-channels", str(self.channels)]
+        # command += ["-sample_rate", str(self.sample_rate), "-channels", str(self.channels)]
+        channel_args = ["-channels", str(self.channels)]
+        if self.backend == "alsa":
+            help_text = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-h", "demuxer=alsa"],
+                capture_output=True, text=True, errors="replace", check=True,
+            ).stdout
+            if "-ch_layout" in help_text:
+                channel_args = ["-ch_layout", f"{self.channels}c"]
+        command += ["-sample_rate", str(self.sample_rate), *channel_args]
         # chọn thiết bị + mã hóa AAC
         # -i hw:3,0	                Chọn thiết bị microphone.
         # -map 0:a:0	            Chọn luồng âm thanh đầu tiên của đầu vào đầu tiên.

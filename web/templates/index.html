@@ -12,6 +12,13 @@
     <div class="app-container">
         <!-- Cột trái: Danh sách cuộc họp -->
         <aside class="sidebar">
+            <div class="recording-controls" hidden>
+                <div class="recording-buttons">
+                    <button type="button" id="record-start" disabled>Bắt đầu ghi</button>
+                    <button type="button" id="record-stop" disabled>Dừng ghi</button>
+                </div>
+                <p id="record-status" role="status" aria-live="polite"></p>
+            </div>
             <h2>Cuộc họp đã lưu</h2>
             <ul id="session-list" class="session-list"></ul>
         </aside>

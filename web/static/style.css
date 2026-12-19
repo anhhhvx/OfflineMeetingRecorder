@@ -203,3 +203,28 @@ body {
     color: #854d0e;
     font-weight: 600;
 }
+
+.recording-controls {
+    margin-bottom: 1rem;
+}
+
+.recording-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.recording-buttons button {
+    padding: 0.45rem 0.7rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+.recording-buttons button:disabled {
+    cursor: default;
+}
+
+#record-status {
+    margin: 0.5rem 0 0;
+    overflow-wrap: anywhere;
+}

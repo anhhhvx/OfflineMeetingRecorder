@@ -1,0 +1,16 @@
+web:
+  host: 127.0.0.1
+  port: 5000
+recording:
+  backend: alsa
+  device: plughw:3,0
+  channels: 1
+  sample_rate: 48000
+  bitrate_per_channel: 96000
+asr:
+  executable: /home/khoa/whisper.cpp-v1.9.1/build/bin/whisper-cli
+  model: models/ggml-base-q5_1.bin
+  language: vi
+  threads: 4
+diarization:
+  num_speakers: 1
