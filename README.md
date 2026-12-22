@@ -20,10 +20,10 @@ Mic USB → FFmpeg thu AAC/M4A → Dừng ghi → WAV mono PCM 16-bit, 16 kHz
 | Máy | Cần chuẩn bị |
 | --- | --- |
 | Raspberry Pi 4, 4GB RAM | Raspberry Pi OS 64-bit được khuyến nghị, Python 3.10 trở lên, mic USB, FFmpeg/FFprobe, ALSA, `whisper-cli` và model cục bộ. |
-| Windows / Ubuntu dùng để điều khiển|
+| Windows / Ubuntu dùng để điều khiển | Trình duyệt, SSH client và kết nối mạng đến Pi. |
 | Máy chạy ứng dụng trực tiếp | Python 3.10 trở lên, môi trường ảo riêng, FFmpeg/FFprobe, binary Whisper.cpp tương ứng hệ điều hành, model và mic trên máy đó. |
 
-Model mặc định là `models/ggml-base-q5_1.bin`, bản multilingual có hỗ trợ tiếng Việt. Dùng chung file model giữa các hệ điều hành. Tạo `.venv` và cài binary Whisper.cpp riêng trên từng máy.
+Model mặc định là `models/ggml-base-q5_1.bin`, bản multilingual có hỗ trợ tiếng Việt. Dùng chung file model giữa các hệ điều hành. Với mỗi máy chạy ứng dụng, tạo `.venv` và cài binary Whisper.cpp riêng.
 
 ## 1. Kết nối với Raspberry Pi lần đầu
 
@@ -40,7 +40,7 @@ Model mặc định là `models/ggml-base-q5_1.bin`, bản multilingual có hỗ
    hostname -I
    ```
 
-Ví dụ dưới đây dùng tài khoản `khoa` và hostname `RasberryKhoa`. Thay bằng thông tin của Pi nếu khác. Nếu hostname không phân giải, dùng IP Wi-Fi của Pi từ `hostname -I` hoặc danh sách thiết bị của router. [Truy cập Raspberry Pi qua SSH](https://www.raspberrypi.com/documentation/computers/remote-access.html#ssh)
+Ví dụ dưới đây dùng tài khoản `khoa` và hostname `RasberryKhoa`. Thay bằng thông tin của Pi nếu khác. Nếu hostname không phân giải, dùng IP Wi-Fi của Pi từ `hostname -I` hoặc danh sách thiết bị của router. Trong các lệnh tiếp theo, luôn dùng tài khoản và hostname hoặc IP đã kết nối SSH thành công. [Truy cập Raspberry Pi qua SSH](https://www.raspberrypi.com/documentation/computers/remote-access.html#ssh)
 
 ### Từ Windows
 
@@ -52,7 +52,7 @@ Test-NetConnection RasberryKhoa -Port 22
 ssh khoa@RasberryKhoa
 ```
 
-Nếu `ssh` chưa có, cài **OpenSSH Client** trong **Settings → Optional features**, rồi mở lại terminal. Nếu kiểm tra cổng `22` bằng hostname thất bại, thử IP Wi-Fi vừa đọc trên Pi. [Cài OpenSSH trên Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
+Nếu `ssh` chưa có, cài **OpenSSH Client** trong **Settings → Optional features**, rồi mở lại terminal. [Cài OpenSSH trên Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
 
 ### Từ Ubuntu
 
@@ -63,7 +63,7 @@ ssh -V
 ssh -o ConnectTimeout=5 khoa@RasberryKhoa.local
 ```
 
-Nếu thiếu `ssh`, chạy `sudo apt update` rồi `sudo apt install -y openssh-client`. Có thể thay `RasberryKhoa.local` bằng IP Wi-Fi của Pi. [Tài liệu OpenSSH của Ubuntu](https://documentation.ubuntu.com/server/how-to/security/openssh-server/)
+Nếu thiếu `ssh`, chạy `sudo apt update` rồi `sudo apt install -y openssh-client`. [Tài liệu OpenSSH của Ubuntu](https://documentation.ubuntu.com/server/how-to/security/openssh-server/)
 
 Khi đăng nhập thành công, dấu nhắc chuyển sang dạng `khoa@RasberryKhoa:~ $`. Lệnh nhập ở đó chạy **trên Pi**. Gõ `exit` để trở lại terminal trên máy tính trước khi chạy các lệnh chép file bên dưới.
 
@@ -91,7 +91,7 @@ tar -czf /tmp/OfflineMeetingRecorder-pi.tar.gz --exclude=__pycache__ README.md m
   scp /tmp/OfflineMeetingRecorder-pi.tar.gz "${pi}:"
 ```
 
-Thay hostname bằng IP nếu cần. Nếu chưa có kết nối SCP, có thể chép gói qua USB rồi dùng File Manager trên Pi để đặt gói trong **Home**. Nếu đang cập nhật một bản đã chạy, dừng server trước khi giải nén và giữ lại `config.pi-test.yaml` hiện có. [Chép file qua SCP](https://www.raspberrypi.com/documentation/computers/remote-access.html#share-files-with-scp)
+Nếu đang cập nhật một bản đã chạy, dừng server trước khi giải nén và giữ lại `config.pi-test.yaml` hiện có. [Chép file qua SCP](https://www.raspberrypi.com/documentation/computers/remote-access.html#share-files-with-scp)
 
 Giải nén gói trong **Terminal của Pi**.
 
@@ -132,7 +132,7 @@ curl -fL --remove-on-error 'https://huggingface.co/ggerganov/whisper.cpp/resolve
 ls -lh models/ggml-base-q5_1.bin
 ```
 
-Nếu máy tính đã có model và muốn chép qua LAN, chạy `scp models/ggml-base-q5_1.bin khoa@RasberryKhoa:OfflineMeetingRecorder/models/` từ thư mục dự án trên máy tính sau khi đã tạo thư mục `models/` trên Pi. Dùng hostname hoặc IP đã kết nối thành công.
+Nếu máy tính đã có model và muốn chép qua LAN, chạy `scp models/ggml-base-q5_1.bin khoa@RasberryKhoa:OfflineMeetingRecorder/models/` từ thư mục dự án trên máy tính sau khi đã tạo thư mục `models/` trên Pi.
 
 ## 4. Chọn microphone và khởi động trên Pi
 
@@ -160,7 +160,7 @@ diarization:
   num_speakers: 1
 ```
 
-Đường dẫn tương đối được tính từ gốc dự án. Nếu điền đường dẫn tuyệt đối trên Pi, nó bắt đầu bằng `/`, ví dụ `/home/khoa/whisper.cpp-v1.9.1/build/bin/whisper-cli`. Giá trị `home/khoa/...` thiếu dấu `/` sẽ bị hiểu là đường dẫn bên trong dự án.
+Đường dẫn tương đối được tính từ gốc dự án; đường dẫn tuyệt đối trên Pi bắt đầu bằng `/`.
 
 **Lệnh khởi động mỗi lần trên Pi**
 
@@ -168,7 +168,7 @@ diarization:
 cd "$HOME/OfflineMeetingRecorder" && .venv/bin/python main.py --config config.pi-test.yaml serve
 ```
 
-Lệnh có thể chạy từ bất kỳ thư mục nào và tự gọi đúng Python trong `.venv`. `main.py serve` tự đọc `config.yaml` nếu thiếu `--config`. Nếu trước đây đã tạo alias `ghiam` trỏ tới lệnh trên, có thể gõ `ghiam`. Đợi dòng `Running on http://127.0.0.1:5000` và giữ terminal mở. Nhấn **Ctrl+C** để dừng.
+Lệnh có thể chạy từ bất kỳ thư mục nào và tự gọi đúng Python trong `.venv`. `main.py serve` tự đọc `config.yaml` nếu thiếu `--config`. Đợi dòng `Running on http://127.0.0.1:5000` và giữ terminal mở. Nhấn **Ctrl+C** để dừng.
 
 ## 5. Mở web trên Windows hoặc Ubuntu và thử Start/Stop
 
@@ -186,56 +186,28 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5050:127.0.0.1:5000 khoa@Rasberr
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:5050:127.0.0.1:5000 khoa@RasberryKhoa.local
 ```
 
-Giữ terminal SSH mở. Lệnh `-N` chỉ giữ đường chuyển tiếp. Mở [127.0.0.1:5050](http://127.0.0.1:5050) bằng trình duyệt **trên máy tính**. Cổng `5050` trên máy tính chuyển đến cổng `5000` trên Pi. Nếu server Pi dùng cổng khác, thay số cuối trong `-L` cho đúng. [Cách OpenSSH chuyển tiếp cổng](https://man.openbsd.org/ssh#L)
+Giữ terminal SSH mở. Sau khi đăng nhập, terminal đứng yên là bình thường: `-N` chỉ giữ đường chuyển tiếp, không mở shell trên Pi. Mở [127.0.0.1:5050](http://127.0.0.1:5050) bằng trình duyệt **trên máy tính**. Cổng `5050` trên máy tính chuyển đến cổng `5000` trên Pi. Nếu server Pi dùng cổng khác, thay số cuối trong `-L` cho đúng. [Cách OpenSSH chuyển tiếp cổng](https://man.openbsd.org/ssh#L)
+
+```text
+Trình duyệt trên máy tính :5050 → SSH → Flask trên Pi :5000
+```
+
+Hai cổng có thể khác nhau. README dùng `5050` trên máy tính để tránh xung đột nếu cổng `5000` đã được ứng dụng khác sử dụng. Lệnh SSH chỉ chuyển tiếp kết nối; ứng dụng trên Pi phải được khởi động riêng ở bước 4.
 
 1. Bấm **Bắt đầu ghi** và nói vào mic cắm trên Pi khoảng 15 giây.
 2. Bấm **Dừng ghi** và chờ **Transcript đã sẵn sàng**.
 3. Chọn phiên vừa thu, bấm **Phát** và kiểm tra âm thanh trên loa hoặc tai nghe của máy tính.
 4. Tìm một từ đã nói. Bấm vào từ đó hoặc vào mốc của lượt nói để kiểm tra vị trí tua.
 
-Nếu dùng **Raspberry Pi Connect → Screen sharing**, có thể mở `http://127.0.0.1:5000` trong **trình duyệt của Pi** để thao tác giao diện. Để phát âm thanh trực tiếp trên Windows hoặc Ubuntu, mở trang qua SSH như trên. Raspberry Pi Connect cần Internet. [Yêu cầu của Raspberry Pi Connect](https://www.raspberrypi.com/documentation/services/connect.html#prerequisites)
-
 ### Kiểm thử offline
 
-Giữ Pi và máy tính trong cùng mạng nội bộ, ngắt đường Internet của mạng. Sau đó kết nối SSH, mở web và thu **một phiên mới**. Lần thử đạt khi Pi tạo transcript, máy tính tìm được từ và bấm tua được audio. Dùng IP nội bộ nếu hostname không phân giải. Với mạng trường có giới hạn kết nối giữa thiết bị, dùng mạng nội bộ hoặc hotspot được phép sử dụng và kiểm tra cổng SSH trước khi demo.
+Giữ Pi và máy tính trong cùng mạng nội bộ, ngắt đường Internet của mạng. Sau đó kết nối SSH, mở web và thu **một phiên mới**. Lần thử đạt khi Pi tạo transcript, máy tính tìm được từ và bấm tua được audio. Với mạng trường có giới hạn kết nối giữa thiết bị, dùng mạng nội bộ hoặc hotspot được phép sử dụng và kiểm tra cổng SSH trước khi demo.
+
+> **Tùy chọn — Raspberry Pi Connect:** Khi dùng Screen sharing, mở `http://127.0.0.1:5000` bằng trình duyệt **trên Pi** để thao tác. Muốn nghe bản ghi bằng loa máy tính, truy cập qua SSH như trên. [Raspberry Pi Connect cần Internet](https://www.raspberrypi.com/documentation/services/connect.html#prerequisites).
 
 ## 6. Chạy ứng dụng trực tiếp trên máy tính
 
-Phần này dành cho thử với mic cắm vào **máy tính**. Nếu máy tính chỉ điều khiển mic cắm trên Pi, dùng bước 5.
-
-### Windows
-
-Trong PowerShell, cài FFmpeg rồi mở lại VS Code để nhận `PATH` mới. [Gói Gyan.FFmpeg trong kho WinGet](https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Gyan/FFmpeg)
-
-```powershell
-winget install --id Gyan.FFmpeg --exact --source winget
-```
-
-Tải `whisper-bin-x64.zip` cho Windows x64, giải nén cả gói và giữ DLL cùng thư mục với `whisper-cli.exe`. Lưu model vào `models/ggml-base-q5_1.bin`. [Whisper.cpp v1.9.1 cho Windows](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.1) · [Model multilingual](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base-q5_1.bin)
-
-Từ thư mục dự án, dùng Python 3.10 trở lên để tạo môi trường Windows và tìm tên mic DirectShow. [Tài liệu DirectShow của FFmpeg](https://ffmpeg.org/ffmpeg-devices.html#dshow)
-
-```powershell
-py -3 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-ffmpeg -hide_banner -list_devices true -f dshow -i dummy
-```
-
-Nếu máy dùng `python` thay cho `py`, chạy `python -m venv .venv`. Tạo `config.windows.yaml` từ cấu trúc YAML ở bước 4, đặt `recording.backend: dshow` và `recording.device` bằng tên mic ở dòng `(audio)`, bỏ tiền tố `audio=` nếu có. Đặt `asr.executable` bằng đường dẫn thật, ví dụ `'C:/Tools/whisper/Release/whisper-cli.exe'`. Giữ `web.host: 127.0.0.1` và `web.port: 5000`.
-
-```powershell
-& .\.venv\Scripts\python.exe main.py --config config.windows.yaml serve
-```
-
-### Ubuntu
-
-Thực hiện các lệnh `apt`, build Whisper.cpp, tạo `.venv` và tải model ở bước 3 **trên Ubuntu**. Dùng `arecord -l` để chọn mic. Tạo `config.ubuntu.yaml` theo bước 4 với `recording.backend: alsa` và đường dẫn Whisper.cpp trên Ubuntu. Mở terminal tại thư mục dự án để chạy lệnh khởi động.
-
-```bash
-.venv/bin/python main.py --config config.ubuntu.yaml serve
-```
-
-Khi chạy trực tiếp trên Windows hoặc Ubuntu, mở [127.0.0.1:5000](http://127.0.0.1:5000) trên chính máy đó. Nếu folder được chép từ Pi sang Windows có sẵn `.venv` của Linux, dùng bản Windows gốc hoặc đổi tên thư mục môi trường cũ trước khi tạo một `.venv` mới.
+Nếu mic cắm vào Windows hoặc Ubuntu và muốn chạy toàn bộ ứng dụng trên máy đó, xem [hướng dẫn cài đặt và chạy trực tiếp](docs/local-development.md).
 
 ## Dữ liệu và cấu trúc mã nguồn
 
@@ -272,6 +244,7 @@ scp khoa@RasberryKhoa:OfflineMeetingRecorder/data/sessions/SESSION_ID/recording.
 | Triệu chứng | Cách kiểm tra |
 | --- | --- |
 | Bấm Start báo không tìm thấy `whisper-cli` | Kiểm tra đúng file `--config`, chạy trực tiếp binary với `--help` và so lại `asr.executable`. Sau khi lưu cấu hình, khởi động lại server. |
+| Đường dẫn binary hoặc model không đúng | Đường dẫn tương đối tính từ gốc dự án. Đường dẫn tuyệt đối phải bắt đầu bằng `/`, ví dụ `/home/khoa/whisper.cpp-v1.9.1/build/bin/whisper-cli`. |
 | Không thấy model | Kiểm tra `models/ggml-base-q5_1.bin` và `asr.model`. |
 | FFmpeg dừng khi bắt đầu ghi | Xem `capture.log`. Kiểm tra tên mic bằng `arecord -l` trên Linux hoặc danh sách DirectShow trên Windows. |
 | Mở `127.0.0.1:5000` trên máy tính không thấy web của Pi | Mở đường chuyển tiếp SSH và truy cập cổng `5050` trên máy tính. Kiểm tra kết nối SSH với IP nếu hostname gặp lỗi. |
