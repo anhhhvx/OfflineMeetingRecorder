@@ -1,4 +1,5 @@
 import json
+import shutil
 import sys
 from pathlib import Path
 from flask import Flask, jsonify, render_template, send_from_directory, abort
@@ -8,7 +9,7 @@ from flask import request
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline import read_metadata
+from pipeline import read_metadata, write_metadata
 from web.recording import RecordingConflict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -141,6 +142,83 @@ def get_audio(session_id: str):
         if (session_dir / filename).exists():
             return send_from_directory(session_dir, filename, conditional=True)
     abort(404, description="Không tìm thấy file âm thanh")
+
+
+def _update_transcript_title(session_dir: Path, title: str):
+    """Đồng bộ trường title trong transcript.json nếu file đã tồn tại."""
+    transcript_file = session_dir / "transcript.json"
+    if not transcript_file.is_file():
+        return
+    with transcript_file.open("r", encoding="utf-8") as source:
+        data = json.load(source)
+    data["title"] = title
+    temporary = session_dir / "transcript.partial"
+    try:
+        with temporary.open("w", encoding="utf-8") as output:
+            json.dump(data, output, ensure_ascii=False, indent=2)
+        temporary.replace(transcript_file)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@app.patch("/api/sessions/<session_id>")
+def rename_session(session_id: str):
+    """Đổi tên hiển thị của phiên ghi âm và cập nhật ngay vào file JSON."""
+    if not request.is_json:
+        return jsonify(error="Yêu cầu đổi tên phải dùng application/json."), 415
+
+    session_dir = session_directory(session_id)
+    if session_dir is None:
+        return jsonify(error="Không tìm thấy phiên ghi âm."), 404
+
+    service = app.config.get("RECORDING_SERVICE")
+    metadata = read_metadata(session_dir)
+    if (service and service.is_session_active(session_dir)) or metadata.get("status") in {"recording", "processing"}:
+        return jsonify(error="Không thể đổi tên khi phiên đang ghi âm hoặc đang xử lý."), 409
+
+    payload = request.get_json(silent=True) or {}
+    raw_title = payload.get("title")
+    if not isinstance(raw_title, str):
+        return jsonify(error="Tên cuộc họp không hợp lệ."), 400
+    new_title = raw_title.strip()
+    if not new_title:
+        return jsonify(error="Tên cuộc họp không được để trống."), 400
+    if len(new_title) > 200:
+        return jsonify(error="Tên cuộc họp quá dài (tối đa 200 ký tự)."), 400
+
+    try:
+        updated = write_metadata(session_dir, title=new_title)
+        _update_transcript_title(session_dir, new_title)
+    except OSError as exc:
+        app.logger.warning("Could not rename session %s: %s", session_id, exc)
+        return jsonify(error="Không thể cập nhật file JSON của phiên ghi âm."), 500
+
+    return jsonify(updated), 200
+
+
+@app.delete("/api/sessions/<session_id>")
+def delete_session(session_id: str):
+    """Xóa toàn bộ thư mục phiên ghi âm (file audio và các file JSON liên quan)."""
+    session_dir = session_directory(session_id)
+    if session_dir is None:
+        return jsonify(error="Không tìm thấy phiên ghi âm."), 404
+
+    service = app.config.get("RECORDING_SERVICE")
+    try:
+        if service is not None:
+            service.delete_session(session_dir)
+        else:
+            metadata = read_metadata(session_dir)
+            if metadata.get("status") in {"recording", "processing"}:
+                return jsonify(error="Không thể xóa phiên đang ghi âm hoặc đang xử lý."), 409
+            shutil.rmtree(session_dir)
+    except RecordingConflict as exc:
+        return jsonify(error=str(exc)), 409
+    except OSError as exc:
+        app.logger.warning("Could not delete session %s: %s", session_id, exc)
+        return jsonify(error="Không thể xóa thư mục phiên ghi âm. Hãy thử lại."), 500
+
+    return jsonify(deleted=True, session_id=session_id), 200
 
 
 if __name__ == "__main__":

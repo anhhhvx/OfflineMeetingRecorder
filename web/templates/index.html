@@ -46,6 +46,36 @@
         </main>
     </div>
 
+    <!-- Hộp thoại đổi tên phiên ghi âm -->
+    <dialog id="rename-dialog" class="modal-dialog">
+        <form id="rename-form" class="modal-content">
+            <h3>Đổi tên cuộc họp</h3>
+            <label for="rename-input" class="modal-label">Tên hiển thị mới</label>
+            <input type="text" id="rename-input" maxlength="200" required autocomplete="off" />
+            <p id="rename-error" class="modal-error" hidden></p>
+            <div class="modal-buttons">
+                <button type="button" id="rename-cancel" class="btn-secondary">Hủy</button>
+                <button type="submit" id="rename-submit" class="btn-primary">Lưu</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Hộp thoại xác nhận xóa phiên ghi âm -->
+    <dialog id="delete-dialog" class="modal-dialog">
+        <div class="modal-content">
+            <h3>Xóa phiên ghi âm</h3>
+            <p id="delete-message" class="modal-text"></p>
+            <p class="modal-warning">File âm thanh và dữ liệu JSON của phiên này sẽ bị xóa vĩnh viễn khỏi máy chủ.</p>
+            <p id="delete-error" class="modal-error" hidden></p>
+            <div class="modal-buttons">
+                <button type="button" id="delete-cancel" class="btn-secondary">Hủy</button>
+                <button type="button" id="delete-confirm" class="btn-danger-solid">Xóa vĩnh viễn</button>
+            </div>
+        </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
     <script src="/static/app.js"></script>
 </body>
 

@@ -9,9 +9,23 @@ const recordingControls = document.querySelector(".recording-controls");
 const recordStart = document.getElementById("record-start");
 const recordStop = document.getElementById("record-stop");
 const recordStatus = document.getElementById("record-status");
+const renameDialog = document.getElementById("rename-dialog");
+const renameForm = document.getElementById("rename-form");
+const renameInput = document.getElementById("rename-input");
+const renameErrorEl = document.getElementById("rename-error");
+const renameCancelBtn = document.getElementById("rename-cancel");
+const renameSubmitBtn = document.getElementById("rename-submit");
+const deleteDialog = document.getElementById("delete-dialog");
+const deleteMessageEl = document.getElementById("delete-message");
+const deleteErrorEl = document.getElementById("delete-error");
+const deleteCancelBtn = document.getElementById("delete-cancel");
+const deleteConfirmBtn = document.getElementById("delete-confirm");
+const toastEl = document.getElementById("toast");
 
 let currentTranscript = null;
 let selectedSessionId = null;
+let pendingActionSession = null;
+let toastTimer = null;
 let recording = null;
 let recordingEnabled = false;
 let recordingActionPending = false;
@@ -35,31 +49,83 @@ function formatMs(ms) {
     return `${mins}:${secs}`;
 }
 
-// async function loadSessions() {
-async function loadSessions(preferredSessionId = selectedSessionId) {
+function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toastEl.hidden = true;
+    }, 3000);
+}
+
+function clearSelectedSession() {
+    selectedSessionId = null;
+    currentTranscript = null;
+    meetingTitleEl.textContent = "Chọn một cuộc họp";
+    meetingMetaEl.textContent = "";
+    searchCountEl.textContent = "";
+    audioPlayer.pause();
+    audioPlayer.removeAttribute("src");
+    audioPlayer.load();
+    transcriptContainer.innerHTML = `<p class="placeholder">Hãy chọn một phiên họp ở danh sách bên trái để xem nội dung.</p>`;
+}
+
+async function loadSessions(preferredSessionId = selectedSessionId, { reloadSelected = true } = {}) {
     const request = ++sessionListRequest;
-    const res = await fetch("/api/sessions");
+    const res = await fetch("/api/sessions", { cache: "no-store" });
     const sessions = await res.json();
     if (request !== sessionListRequest) return;
     sessionListEl.innerHTML = "";
 
+    if (sessions.length === 0) {
+        clearSelectedSession();
+        return;
+    }
+
     const target = sessions.some(s => s.session_id === preferredSessionId)
         ? preferredSessionId : sessions[0]?.session_id;
-    // sessions.forEach((s, index) => {
     sessions.forEach(s => {
         const li = document.createElement("li");
         li.className = "session-item";
-        // li.innerHTML = `
-        //   <div class="title">${s.title || s.session_id}</div>
-        //   <div class="sub">${s.created_at || ""} ${s.duration_ms ? "• " + formatMs(s.duration_ms) : ""}</div>
-        // `;
+        li.dataset.sessionId = s.session_id;
+
+        const info = document.createElement("div");
+        info.className = "session-info";
         const title = document.createElement("div");
         title.className = "title";
         title.textContent = s.title || s.session_id;
         const details = document.createElement("div");
         details.className = "sub";
         details.textContent = `${s.created_at || ""} ${s.duration_ms ? "• " + formatMs(s.duration_ms) : ""}`;
-        li.append(title, details);
+        info.append(title, details);
+
+        const actions = document.createElement("div");
+        actions.className = "session-actions";
+
+        const renameBtn = document.createElement("button");
+        renameBtn.type = "button";
+        renameBtn.className = "icon-btn";
+        renameBtn.title = "Đổi tên cuộc họp";
+        renameBtn.setAttribute("aria-label", `Đổi tên ${s.title || s.session_id}`);
+        renameBtn.textContent = "✎";
+        renameBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openRenameDialog(s);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "icon-btn danger";
+        deleteBtn.title = "Xóa phiên ghi âm";
+        deleteBtn.setAttribute("aria-label", `Xóa ${s.title || s.session_id}`);
+        deleteBtn.textContent = "✕";
+        deleteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openDeleteDialog(s);
+        });
+
+        actions.append(renameBtn, deleteBtn);
+        li.append(info, actions);
         li.onclick = () => {
             document.querySelectorAll(".session-item").forEach(el => el.classList.remove("active"));
             li.classList.add("active");
@@ -67,8 +133,14 @@ async function loadSessions(preferredSessionId = selectedSessionId) {
         };
         sessionListEl.appendChild(li);
 
-        // if (index === 0) li.click();
-        if (s.session_id === target) li.click();
+        if (s.session_id === target) {
+            if (!reloadSelected && s.session_id === selectedSessionId) {
+                li.classList.add("active");
+                meetingTitleEl.textContent = s.title || s.session_id;
+            } else {
+                li.click();
+            }
+        }
     });
 }
 
@@ -245,6 +317,102 @@ recordStart.addEventListener("click", () => changeRecording("/api/recording/star
 recordStop.addEventListener("click", () => {
     if (recording?.status === "recording") {
         changeRecording(`/api/recording/${encodeURIComponent(recording.session_id)}/stop`);
+    }
+});
+
+function openRenameDialog(session) {
+    pendingActionSession = session;
+    renameInput.value = session.title || session.session_id;
+    renameErrorEl.textContent = "";
+    renameErrorEl.hidden = true;
+    renameSubmitBtn.disabled = false;
+    renameDialog.showModal();
+    renameInput.focus();
+    renameInput.select();
+}
+
+function openDeleteDialog(session) {
+    pendingActionSession = session;
+    deleteMessageEl.textContent = `Bạn có chắc muốn xóa "${session.title || session.session_id}" (${session.session_id})?`;
+    deleteErrorEl.textContent = "";
+    deleteErrorEl.hidden = true;
+    deleteConfirmBtn.disabled = false;
+    deleteDialog.showModal();
+}
+
+renameCancelBtn.addEventListener("click", () => renameDialog.close());
+deleteCancelBtn.addEventListener("click", () => deleteDialog.close());
+
+renameForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingActionSession) return;
+    const newTitle = renameInput.value.trim();
+    if (!newTitle) {
+        renameErrorEl.textContent = "Tên cuộc họp không được để trống.";
+        renameErrorEl.hidden = false;
+        return;
+    }
+
+    renameSubmitBtn.disabled = true;
+    renameErrorEl.hidden = true;
+    const targetId = pendingActionSession.session_id;
+    try {
+        const res = await fetch(`/api/sessions/${encodeURIComponent(targetId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: newTitle }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.error || "Không thể đổi tên cuộc họp.");
+        }
+        renameDialog.close();
+        if (selectedSessionId === targetId) {
+            meetingTitleEl.textContent = data.title || targetId;
+        }
+        await loadSessions(selectedSessionId, { reloadSelected: false });
+        showToast("Đã đổi tên cuộc họp và cập nhật JSON.");
+    } catch (err) {
+        renameErrorEl.textContent = err.message;
+        renameErrorEl.hidden = false;
+    } finally {
+        renameSubmitBtn.disabled = false;
+    }
+});
+
+deleteConfirmBtn.addEventListener("click", async () => {
+    if (!pendingActionSession) return;
+    deleteConfirmBtn.disabled = true;
+    deleteErrorEl.hidden = true;
+    const targetId = pendingActionSession.session_id;
+    const deletingCurrent = selectedSessionId === targetId;
+
+    if (deletingCurrent) {
+        // Giải phóng kết nối audio trước khi xóa file trên ổ đĩa (đặc biệt trên Windows)
+        audioPlayer.pause();
+        audioPlayer.removeAttribute("src");
+        audioPlayer.load();
+    }
+
+    try {
+        const res = await fetch(`/api/sessions/${encodeURIComponent(targetId)}`, {
+            method: "DELETE",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.error || "Không thể xóa phiên ghi âm.");
+        }
+        deleteDialog.close();
+        await loadSessions(deletingCurrent ? null : selectedSessionId);
+        showToast("Đã xóa phiên ghi âm.");
+    } catch (err) {
+        if (deletingCurrent && selectedSessionId === targetId) {
+            audioPlayer.src = `/api/sessions/${encodeURIComponent(targetId)}/audio`;
+        }
+        deleteErrorEl.textContent = err.message;
+        deleteErrorEl.hidden = false;
+    } finally {
+        deleteConfirmBtn.disabled = false;
     }
 });
 

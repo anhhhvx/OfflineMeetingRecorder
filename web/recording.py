@@ -106,6 +106,21 @@ class RecordingService:
             with self.lock:
                 self.worker = None
 
+    def is_session_active(self, session_dir):
+        with self.lock:
+            return (
+                (self.recorder is not None or self.worker is not None)
+                and self.session_dir == session_dir
+            )
+
+    def delete_session(self, session_dir):
+        with self.lock:
+            if (self.recorder is not None or self.worker is not None) and self.session_dir == session_dir:
+                raise RecordingConflict("Không thể xóa phiên đang ghi âm hoặc đang xử lý.")
+            shutil.rmtree(session_dir)
+            if self.session_dir == session_dir:
+                self.session_dir = None
+
     def close(self):
         with self.lock:
             worker = self.worker
