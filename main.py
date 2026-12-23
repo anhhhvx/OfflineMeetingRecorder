@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 from filelock import FileLock, Timeout
 
-from asr.whisper_cpp import WhisperCppTranscriber
+from asr.whisper import WhisperCppTranscriber
 from pipeline import process_session
 from web.recording import RecordingService
 from web.server import SESSIONS_DIR, app, session_directory

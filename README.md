@@ -228,7 +228,7 @@ Mỗi phiên lưu tại `data/sessions/<session_id>/`. Sao chép sau khi phiên 
 | `main.py` | Đọc cấu hình và chạy Flask hoặc xử lý lại một phiên. |
 | `pipeline.py` | Điều phối các bước từ bản M4A đã đóng đến transcript hoàn chỉnh. |
 | `recorder/`, `preprocessing/` | Thu âm, đọc metadata và chuẩn hóa WAV. |
-| `asr/whisper_cpp.py`, `asr/timestamp.py` | Gọi Whisper.cpp và chuẩn hóa mốc từng từ. |
+| `asr/whisper.py`, `asr/timestamp.py` | Gọi Whisper.cpp và chuẩn hóa mốc từng từ. |
 | `diarization/` | Phân đoạn và ghép nhãn người nói với các từ. |
 | `web/` | API ghi âm, trạng thái, transcript và audio cùng giao diện trình duyệt. |
 | `evaluation/` | Hàm tính WER khi có văn bản tham chiếu do người dùng cung cấp. |
