@@ -5,7 +5,7 @@ from pathlib import Path
 
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[1] / "data" / "sessions" / "recording.m4a"
 
-
+# Nhan Backend
 def list_devices(backend=None):
     backend = backend or ("dshow" if platform.system() == "Windows" else "alsa")
     if backend == "dshow":
@@ -35,7 +35,7 @@ class Recorder:
             raise ValueError("Invalid recording settings")
 
     def start(self):
-        # Thuan bao loi
+        # Bao loi neu da co tien trinh thu
         if self.process is not None:
             raise RuntimeError("Recorder already started")
         
@@ -50,15 +50,15 @@ class Recorder:
             )
             number += 1
 
-        device = self.device # lay dia chi micro khai bao trong ham _init_
+        device = self.device # l^y di^ chi micro 
         # Khai bao dia chi nhan microphone cho FFmpeg
-        # nếu nhận dshow -> window, trả
+
         if self.backend == "dshow" and not device.startswith("audio="):
             device = "audio=" + device
         # tuong duong cau lenh terminal:  ffmpeg -hide_banner -n -f alsa, luc nay chi tao lenh, chua chay
         command = ["ffmpeg", "-hide_banner", "-n", "-f", self.backend]
         # thêm sample rate và channel, truyền cho FFpmeg
-        # command += ["-sample_rate", str(self.sample_rate), "-channels", str(self.channels)]
+
         channel_args = ["-channels", str(self.channels)]
         if self.backend == "alsa":
             help_text = subprocess.run(
@@ -77,11 +77,10 @@ class Recorder:
         command += ["-i", device, "-map", "0:a:0", "-c:a", "aac",
                     "-b:a", str(self.bitrate), "-movflags", "+faststart"]
         # Phương thức subprocess.Popen() yêu cầu hệ điều hành khởi chạy FFmpeg dưới dạng một tiến trình con của chương trình Python.
-        # giúp cho 
         with self.log_path.open("wb") as log:
             self.process = subprocess.Popen(command + [str(self.output)],
                                             stdin=subprocess.PIPE, stdout=log, stderr=log)
-
+# ket thuc tien trinh
     def stop(self):
         if self.process is None:
             raise RuntimeError("Recorder not started")
